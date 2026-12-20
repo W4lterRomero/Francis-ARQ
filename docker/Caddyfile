@@ -1,0 +1,38 @@
+{
+	admin off
+	auto_https off
+	frankenphp
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:{$PORT:10000} {
+	root * /app/public
+	encode zstd gzip
+
+	# Block dotfiles except .well-known
+	@dotfiles {
+		path_regexp (^|/)\.(?!well-known)
+	}
+	respond @dotfiles 404
+
+	header {
+		-Server
+		-X-Powered-By
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+
+	@build path /build/*
+	header @build Cache-Control "public, max-age=31536000, immutable"
+
+	request_body {
+		max_size 12MB
+	}
+
+	php_server
+}

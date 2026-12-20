@@ -1,0 +1,17 @@
+{
+  "name": "Control de Avances 2026 — Francis Planos",
+  "short_name": "Francis Planos",
+  "description": "Control ágil de avances para planos arquitectónicos y de ingeniería.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0b",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
