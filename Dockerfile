@@ -45,6 +45,7 @@ COPY --from=assets --chown=root:appgroup /app/public/build /app/public/build
 
 # Remove build-time docker directory from web app folder
 RUN rm -rf /app/docker \
+    && rm -f /app/bootstrap/cache/*.php \
     && mkdir -p /app/storage/logs \
                 /app/storage/framework/cache/data \
                 /app/storage/framework/sessions \
