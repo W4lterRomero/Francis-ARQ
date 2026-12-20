@@ -11,9 +11,10 @@
 	root * /app/public
 	encode zstd gzip
 
-	# Block dotfiles except .well-known
+	# Block dotfiles except .well-known (RE2-compatible: no negative lookahead)
 	@dotfiles {
-		path_regexp (^|/)\.(?!well-known)
+		path_regexp (^|/)\.
+		not path /.well-known/*
 	}
 	respond @dotfiles 404
 
