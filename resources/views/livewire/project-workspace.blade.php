@@ -612,7 +612,16 @@
                         <button type="submit" class="bg-brand h-8 rounded-md px-3.5 text-[12px] font-medium tracking-wide transition">Agregar</button>
                     </form>
                 @else
-                    <div class="p-10 text-center text-[13px] app-muted">Crea una fase para comenzar.</div>
+                    <div class="px-6 py-14 text-center">
+                        <div class="text-[14px] font-semibold">Este proyecto aún no tiene fases</div>
+                        <p class="mx-auto mt-1 max-w-md text-[12.5px] app-muted">
+                            Carga automáticamente las <strong>13 especialidades y 142 tareas</strong> de la Plantilla Maestra (sin borrar ningún dato existente).
+                        </p>
+                        <button type="button" wire:click="syncFromMasterTemplate"
+                                class="bg-brand mt-4 inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-[12.5px] font-medium transition">
+                            Cargar 13 fases y 142 tareas
+                        </button>
+                    </div>
                 @endif
             </div>
         </div>

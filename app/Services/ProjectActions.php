@@ -26,8 +26,21 @@ class ProjectActions
      */
     public function createFromMasterTemplate(User $user, array $attributes): Project
     {
+        // Safety net: ensure base Master Template & CAD standards exist even on fresh deployments
+        if (PhaseTemplate::where('is_active', true)->count() === 0) {
+            app(\Database\Seeders\CadStandardSeeder::class)->run();
+            app(\Database\Seeders\TemplateChecklistSeeder::class)->run();
+        }
+
         return DB::transaction(function () use ($user, $attributes) {
             $defaultCustomFields = $user->getPreference('default_custom_fields', []);
+            if (empty($defaultCustomFields)) {
+                $defaultCustomFields = [
+                    ['id' => 'area_m2', 'label' => 'Área construcción (m²)', 'type' => 'numero', 'value' => ''],
+                    ['id' => 'permiso_municipal', 'label' => 'Permiso municipal', 'type' => 'texto', 'value' => ''],
+                    ['id' => 'repositorio_cad', 'label' => 'Carpeta CAD / Drive', 'type' => 'enlace', 'value' => ''],
+                ];
+            }
 
             $project = Project::create([
                 'user_id' => $user->id,

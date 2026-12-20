@@ -239,6 +239,18 @@ class ProjectWorkspace extends Component
         $this->dispatch('toast', message: 'Esquema guardado como plantilla para nuevos proyectos', type: 'success');
     }
 
+    public function syncFromMasterTemplate(ProjectActions $actions): void
+    {
+        $this->authorize('update', $this->project);
+        if (\App\Models\PhaseTemplate::where('is_active', true)->count() === 0) {
+            app(\Database\Seeders\CadStandardSeeder::class)->run();
+            app(\Database\Seeders\TemplateChecklistSeeder::class)->run();
+        }
+        $res = $actions->syncTemplateToProject($this->project);
+        $this->activePhaseId = $this->project->phases()->value('id');
+        $this->dispatch('toast', message: "Cargadas {$res['added_phases']} fases y {$res['added_tasks']} tareas", type: 'success');
+    }
+
     // --- Phases CRUD + Drag Reorder ---
     public function createPhase(ActivityLogger $logger): void
     {
