@@ -22,7 +22,10 @@ RUN npm run build
 FROM dunglas/frankenphp:1-php8.4-alpine AS runtime
 
 # Add pdo_sqlite only if you intend to test SQLite inside the container.
-RUN install-php-extensions pdo_pgsql pgsql intl bcmath exif gd zip opcache
+RUN install-php-extensions pdo_pgsql pgsql intl bcmath exif gd zip opcache \
+    && apk add --no-cache libcap \
+    && setcap -r /usr/local/bin/frankenphp \
+    && apk del libcap
 
 RUN addgroup -g 10001 -S appgroup \
     && adduser -u 10001 -S -G appgroup -h /app appuser
