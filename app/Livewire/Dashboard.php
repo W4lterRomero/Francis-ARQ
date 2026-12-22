@@ -3,12 +3,14 @@
 namespace App\Livewire;
 
 use App\Models\ActivityLog;
+use App\Models\PhaseTemplate;
 use App\Models\Project;
 use App\Models\ProjectTask;
 use App\Services\ActivityLogger;
 use App\Services\ProjectActions;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -17,6 +19,9 @@ use Livewire\Component;
 class Dashboard extends Component
 {
     use AuthorizesRequests;
+
+    #[Url]
+    public ?int $selectedProjectId = null;
 
     #[Url]
     public string $statusFilter = 'todos';
@@ -28,6 +33,14 @@ class Dashboard extends Component
     public bool $crear = false;
 
     public bool $showCreateModal = false;
+
+    public bool $showAllProjects = true;
+
+    public bool $showAddCustomField = false;
+
+    public string $newCfLabel = '';
+
+    public string $newCfType = 'texto';
 
     public string $newName = '';
 
@@ -44,6 +57,23 @@ class Dashboard extends Component
         if ($this->crear) {
             $this->showCreateModal = true;
             $this->crear = false;
+        }
+
+        if (! $this->selectedProjectId) {
+            $this->selectedProjectId = Project::where('user_id', Auth::id())
+                ->where('status', '!=', 'archivado')
+                ->orderBy('sort_order')
+                ->orderByDesc('updated_at')
+                ->value('id');
+        }
+    }
+
+    public function selectProject(int $projectId): void
+    {
+        $exists = Project::where('user_id', Auth::id())->whereKey($projectId)->exists();
+        if ($exists) {
+            $this->selectedProjectId = $projectId;
+            $this->showAddCustomField = false;
         }
     }
 
@@ -73,14 +103,14 @@ class Dashboard extends Component
             'status' => 'en_progreso',
         ]);
 
+        $this->selectedProjectId = $project->id;
         $this->showCreateModal = false;
-        $this->dispatch('toast', message: 'Proyecto creado desde Plantilla Maestra (13 fases / 142 tareas)', type: 'success');
-        $this->redirect(route('projects.show', $project), navigate: false);
+        $this->dispatch('toast', message: 'Proyecto creado con 13 fases, 142 tareas y campos base', type: 'success');
     }
 
     public function updateProjectField(int $projectId, string $field, mixed $value, ActivityLogger $logger): void
     {
-        $allowed = ['name', 'client_name', 'location', 'base_scale', 'due_date', 'status', 'responsible', 'revision'];
+        $allowed = ['name', 'client_name', 'location', 'base_scale', 'due_date', 'status', 'responsible', 'revision', 'notes_markdown'];
         if (! in_array($field, $allowed, true)) {
             return;
         }
@@ -110,7 +140,111 @@ class Dashboard extends Component
             isReversible: true,
         );
 
-        $this->dispatch('toast', message: 'Campo actualizado', type: 'success');
+        $this->dispatch('toast', message: 'Guardado', type: 'success');
+    }
+
+    public function addCustomField(ActivityLogger $logger): void
+    {
+        if (! $this->selectedProjectId) {
+            return;
+        }
+        $project = Project::findOrFail($this->selectedProjectId);
+        $this->authorize('update', $project);
+
+        $label = trim($this->newCfLabel);
+        if ($label === '') {
+            return;
+        }
+
+        $old = $project->custom_fields ?? [];
+        $fields = $old;
+        $fields[] = [
+            'id' => Str::slug($label, '_').'_'.Str::lower(Str::random(4)),
+            'label' => $label,
+            'type' => in_array($this->newCfType, ['texto', 'numero', 'fecha', 'enlace'], true) ? $this->newCfType : 'texto',
+            'value' => '',
+        ];
+        $project->custom_fields = $fields;
+        $project->save();
+
+        $logger->log('updated', $project, $project->name, ['custom_fields' => $old], ['custom_fields' => $fields], $project->id, true);
+        $this->reset(['newCfLabel', 'showAddCustomField']);
+        $this->dispatch('toast', message: 'Campo agregado', type: 'success');
+    }
+
+    public function updateCustomFieldValue(string $fieldId, string $value, ActivityLogger $logger): void
+    {
+        if (! $this->selectedProjectId) {
+            return;
+        }
+        $project = Project::findOrFail($this->selectedProjectId);
+        $this->authorize('update', $project);
+
+        $old = $project->custom_fields ?? [];
+        $fields = $old;
+        foreach ($fields as &$f) {
+            if (($f['id'] ?? '') === $fieldId) {
+                $f['value'] = $value;
+            }
+        }
+        unset($f);
+        $project->custom_fields = $fields;
+        $project->save();
+
+        $logger->log('updated', $project, $project->name, ['custom_fields' => $old], ['custom_fields' => $fields], $project->id, true);
+        $this->dispatch('toast', message: 'Guardado', type: 'success');
+    }
+
+    public function removeCustomField(string $fieldId, ActivityLogger $logger): void
+    {
+        if (! $this->selectedProjectId) {
+            return;
+        }
+        $project = Project::findOrFail($this->selectedProjectId);
+        $this->authorize('update', $project);
+
+        $old = $project->custom_fields ?? [];
+        $fields = array_values(array_filter($old, fn ($f) => ($f['id'] ?? '') !== $fieldId));
+        $project->custom_fields = $fields;
+        $project->save();
+
+        $logger->log('updated', $project, $project->name, ['custom_fields' => $old], ['custom_fields' => $fields], $project->id, true);
+        $this->dispatch('toast', message: 'Campo eliminado', type: 'info');
+    }
+
+    public function saveCustomFieldsAsDefault(): void
+    {
+        if (! $this->selectedProjectId) {
+            return;
+        }
+        $project = Project::findOrFail($this->selectedProjectId);
+        $this->authorize('update', $project);
+
+        $template = array_map(fn ($f) => [
+            'id' => $f['id'],
+            'label' => $f['label'],
+            'type' => $f['type'] ?? 'texto',
+            'value' => '',
+        ], $project->custom_fields ?? []);
+
+        Auth::user()->setPreference('default_custom_fields', $template);
+        $this->dispatch('toast', message: 'Esquema guardado para nuevos proyectos', type: 'success');
+    }
+
+    public function loadPhasesIntoSelected(ProjectActions $actions): void
+    {
+        if (! $this->selectedProjectId) {
+            return;
+        }
+        $project = Project::findOrFail($this->selectedProjectId);
+        $this->authorize('update', $project);
+
+        if (PhaseTemplate::where('is_active', true)->count() === 0) {
+            app(\Database\Seeders\CadStandardSeeder::class)->run();
+            app(\Database\Seeders\TemplateChecklistSeeder::class)->run();
+        }
+        $res = $actions->syncTemplateToProject($project);
+        $this->dispatch('toast', message: "Cargadas {$res['added_phases']} fases y {$res['added_tasks']} tareas", type: 'success');
     }
 
     public function duplicateProject(int $projectId, ProjectActions $actions): void
@@ -119,6 +253,7 @@ class Dashboard extends Component
         $this->authorize('view', $source);
 
         $clone = $actions->duplicateProject($source, Auth::user());
+        $this->selectedProjectId = $clone->id;
         $this->dispatch('toast', message: "Duplicado: {$clone->name}", type: 'success');
     }
 
@@ -131,16 +266,7 @@ class Dashboard extends Component
         $project->status = $old === 'archivado' ? 'en_progreso' : 'archivado';
         $project->save();
 
-        $logger->log(
-            action: 'updated',
-            subject: $project,
-            subjectLabel: $project->name,
-            oldValues: ['status' => $old],
-            newValues: ['status' => $project->status],
-            projectId: $project->id,
-            isReversible: true,
-        );
-
+        $logger->log('updated', $project, $project->name, ['status' => $old], ['status' => $project->status], $project->id, true);
         $this->dispatch('toast', message: $project->status === 'archivado' ? 'Proyecto archivado' : 'Proyecto reactivado', type: 'info');
     }
 
@@ -150,15 +276,11 @@ class Dashboard extends Component
         $this->authorize('delete', $project);
 
         $project->delete();
+        $logger->log('trashed', $project, $project->name, null, null, $project->id, true);
 
-        $logger->log(
-            action: 'trashed',
-            subject: $project,
-            subjectLabel: $project->name,
-            projectId: $project->id,
-            isReversible: true,
-        );
-
+        if ($this->selectedProjectId === $projectId) {
+            $this->selectedProjectId = Project::where('user_id', Auth::id())->where('status', '!=', 'archivado')->value('id');
+        }
         $this->dispatch('toast', message: 'Proyecto enviado a papelera', type: 'info');
     }
 
@@ -174,12 +296,36 @@ class Dashboard extends Component
             ->with(['phases' => fn ($q) => $q->withCount([
                 'tasks',
                 'tasks as completed_tasks_count' => fn ($tq) => $tq->where('is_completed', true),
-            ])])
+            ])->orderBy('sort_order')->orderBy('id')])
             ->orderBy('sort_order')
             ->orderByDesc('updated_at')
             ->get();
 
-        $filtered = $allProjects->filter(function (Project $p) {
+        $selectedProject = $allProjects->firstWhere('id', $this->selectedProjectId) ?? $allProjects->firstWhere('status', '!=', 'archivado') ?? $allProjects->first();
+        if ($selectedProject) {
+            $this->selectedProjectId = $selectedProject->id;
+        }
+
+        $selectedPhases = $selectedProject ? $selectedProject->phases : collect();
+        $selTotal = $selectedProject ? (int) $selectedProject->tasks_count : 0;
+        $selDone = $selectedProject ? (int) $selectedProject->completed_tasks_count : 0;
+        $selPct = $selTotal > 0 ? round(($selDone / $selTotal) * 100, 1) : 0.0;
+        $selCritical = $selectedProject
+            ? ProjectTask::where('is_completed', false)
+                ->where('priority', 'critica')
+                ->whereHas('phase', fn ($q) => $q->where('project_id', $selectedProject->id))
+                ->count()
+            : 0;
+
+        $selectedLogs = $selectedProject
+            ? ActivityLog::where('project_id', $selectedProject->id)
+                ->latest('created_at')
+                ->latest('id')
+                ->limit(7)
+                ->get()
+            : collect();
+
+        $filteredProjects = $allProjects->filter(function (Project $p) {
             if ($this->statusFilter === 'todos') {
                 if ($p->status === 'archivado') {
                     return false;
@@ -187,7 +333,6 @@ class Dashboard extends Component
             } elseif ($p->status !== $this->statusFilter) {
                 return false;
             }
-
             if ($this->search !== '') {
                 $q = mb_strtolower($this->search);
 
@@ -197,31 +342,16 @@ class Dashboard extends Component
             return true;
         });
 
-        $activeProjects = $allProjects->where('status', '!=', 'archivado');
-        $totalTasks = $activeProjects->sum('tasks_count');
-        $completedTasks = $activeProjects->sum('completed_tasks_count');
-        $globalPct = $totalTasks > 0 ? round(($completedTasks / $totalTasks) * 100, 1) : 0.0;
-
-        $criticalPending = ProjectTask::where('is_completed', false)
-            ->where('priority', 'critica')
-            ->whereHas('phase.project', fn ($q) => $q->where('user_id', $userId)->where('status', '!=', 'archivado'))
-            ->count();
-
-        $recentLogs = ActivityLog::where(fn ($q) => $q->where('user_id', $userId)->orWhereIn('project_id', $allProjects->pluck('id')))
-            ->with('project')
-            ->latest('created_at')
-            ->latest('id')
-            ->limit(10)
-            ->get();
-
         return view('livewire.dashboard', [
-            'projects' => $filtered,
-            'activeCount' => $activeProjects->count(),
-            'totalTasks' => $totalTasks,
-            'completedTasks' => $completedTasks,
-            'globalPct' => $globalPct,
-            'criticalPending' => $criticalPending,
-            'recentLogs' => $recentLogs,
+            'allProjects' => $allProjects,
+            'projects' => $filteredProjects,
+            'selectedProject' => $selectedProject,
+            'selectedPhases' => $selectedPhases,
+            'selTotal' => $selTotal,
+            'selDone' => $selDone,
+            'selPct' => $selPct,
+            'selCritical' => $selCritical,
+            'selectedLogs' => $selectedLogs,
         ]);
     }
 }
