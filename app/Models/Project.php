@@ -59,9 +59,34 @@ class Project extends Model
         return $this->hasManyThrough(ProjectTask::class, ProjectPhase::class);
     }
 
+    public function planSheets(): HasMany
+    {
+        return $this->hasMany(PlanSheet::class)->orderBy('level')->orderBy('code')->orderBy('name')->orderByDesc('revision');
+    }
+
+    public function siteItems(): HasMany
+    {
+        return $this->hasMany(SiteItem::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function activityLogs(): HasMany
     {
         return $this->hasMany(ActivityLog::class)->latest('created_at')->latest('id');
+    }
+
+    /**
+     * Construction progress weighted by site item. Independent from the drawing checklist progress.
+     */
+    public function siteProgress(): float
+    {
+        $items = $this->siteItems()->get(['weight', 'progress']);
+        $totalWeight = $items->sum('weight');
+
+        if ($totalWeight === 0) {
+            return 0.0;
+        }
+
+        return round($items->sum(fn (SiteItem $item) => $item->weight * $item->progress) / $totalWeight, 1);
     }
 
     public function getProgressAttribute(): float

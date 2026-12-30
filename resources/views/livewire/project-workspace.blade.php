@@ -217,6 +217,8 @@
                 </div>
             </div>
 
+            <a href="{{ route('site.office', $project) }}" class="bg-brand shrink-0 rounded-md px-3 py-1.5 text-center text-[12px] font-medium transition">Obra</a>
+
             <!-- Tabs -->
             <div class="flex shrink-0 items-center gap-0.5 rounded-md border p-0.5 text-[12px] app-border" style="background-color: var(--bg);">
                 @foreach([

@@ -95,6 +95,10 @@ class ActivityLog extends Model
             'attachment_trashed' => 'Adjunto en papelera',
             'synced' => 'Sincronizado',
             'duplicated' => 'Duplicado',
+            'sheet_uploaded' => 'Hoja subida',
+            'sheet_approved' => 'Hoja aprobada',
+            'sheet_withdrawn' => 'Hoja retirada de obra',
+            'sheet_deleted' => 'Hoja eliminada',
             default => ucfirst(str_replace('_', ' ', $this->action)),
         };
     }

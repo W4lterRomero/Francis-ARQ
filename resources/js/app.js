@@ -51,6 +51,14 @@ window.compressImageToWebP = async function (file, maxDimension = 1920, quality 
     });
 };
 
+/**
+ * The PDF viewer is heavy, so it only loads when a sheet is opened.
+ */
+window.createPlanViewer = async function (scroller) {
+    const { PlanViewer } = await import('./plan-viewer.js');
+    return new PlanViewer(scroller);
+};
+
 window.copyRgbCode = async function (rgbCode) {
     try {
         await navigator.clipboard.writeText(rgbCode);

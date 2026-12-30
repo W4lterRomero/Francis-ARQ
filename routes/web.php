@@ -3,12 +3,15 @@
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\PlanSheetController;
 use App\Livewire\ActivityLogsPage;
 use App\Livewire\CadStandardsPage;
 use App\Livewire\Dashboard;
 use App\Livewire\FinancesPage;
 use App\Livewire\MasterTemplatePage;
 use App\Livewire\ProjectWorkspace;
+use App\Livewire\SiteOfficePage;
+use App\Livewire\SitePage;
 use App\Livewire\TrashPage;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +29,9 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 Route::middleware('auth')->group(function () {
     Route::get('/', Dashboard::class)->name('dashboard');
     Route::get('/proyectos/{project}', ProjectWorkspace::class)->name('projects.show');
+    Route::get('/proyectos/{project}/obra', SitePage::class)->name('site.show');
+    Route::get('/proyectos/{project}/obra/oficina', SiteOfficePage::class)->name('site.office');
+    Route::get('/hojas/{planSheet}', [PlanSheetController::class, 'show'])->name('plan-sheets.show');
     Route::get('/logs', ActivityLogsPage::class)->name('logs.index');
     Route::get('/papelera', TrashPage::class)->name('trash.index');
     Route::get('/estandares-cad', CadStandardsPage::class)->name('cad-standards.index');
