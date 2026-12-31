@@ -6,63 +6,91 @@
 @source "../**/*.js";
 @source "../../app/**/*.php";
 
+@font-face {
+    font-family: 'Adventor';
+    src: url('../fonts/texgyreadventor-regular.woff2') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Adventor';
+    src: url('../fonts/texgyreadventor-bold.woff2') format('woff2');
+    font-weight: 600 700;
+    font-display: swap;
+}
+
+/* Drawn sheets have no rounded corners. */
+@theme {
+    --radius-xs: 0;
+    --radius-sm: 0;
+    --radius-md: 0;
+    --radius-lg: 0;
+    --radius-xl: 0;
+    --radius-2xl: 0;
+    --radius-3xl: 0;
+
+    /* What used to be emerald is now ink, so buttons, checks and bars follow the sheet. */
+    --color-emerald-400: var(--text-muted);
+    --color-emerald-500: var(--text);
+}
+
 :root {
-    /* Exteriores (DEFAULT) — High-contrast Daylight Plaster & Travertine */
-    --bg: #f6f3ee;
+    /* Paper: black ink on white, gray for what is secondary. Color appears only when it means something. */
+    --bg: #ffffff;
     --panel: #ffffff;
-    --panel-alt: #efebe4;
-    --hover: #eae4da;
-    --border: #d8d0c4;
-    --border-strong: #bfb4a4;
-    --text: #141210;
-    --text-muted: #4a433b;
-    --text-subtle: #665e53;
+    --panel-alt: #f3f3f3;
+    --hover: #ececec;
+    --border: #cfcfcf;
+    --border-strong: #111111;
+    --text: #000000;
+    --text-muted: #474747;
+    --text-subtle: #636363;
 
-    /* Brand Accent — Deep Walnut (high contrast outdoors) */
-    --accent: #8b6539;
-    --accent-hover: #73522d;
+    --accent: #000000;
+    --accent-hover: #333333;
     --accent-fg: #ffffff;
-    --accent-soft: rgba(139, 101, 57, 0.12);
-    --accent-text: #6e4e2a;
+    --accent-soft: #ececec;
+    --accent-text: #000000;
 
-    /* Semantic Progress — Crisp Outdoor Emerald */
-    --emerald: #059669;
-    --emerald-text: #047857;
-    --amber: #b45309;
-    --amber-text: #92400e;
-    --danger: #dc2626;
-    --danger-text: #b91c1c;
-    --bar-empty: #dfd8cc;
+    /* Same code as the plumbing sheets: blue on its way, red needs attention, green solved */
+    --pending: #0b46c4;
+    --emerald: #087a36;
+    --emerald-text: #087a36;
+    --amber: #a34a00;
+    --amber-text: #8a3f00;
+    --danger: #d0101a;
+    --danger-text: #b80d16;
+    --bar-empty: #dedede;
     --rgb-ring: rgba(0, 0, 0, 0.2);
 }
 
 html.dark {
-    /* Interiores (Secondary) — Warm Charcoal Stone & Backlit Brass */
-    --bg: #0f0e0d;
-    --panel: #161412;
-    --panel-alt: #1c1916;
-    --hover: #211e1a;
-    --border: #2a2622;
-    --border-strong: #3d3731;
-    --text: #f3efe9;
-    --text-muted: #b0a79b;
-    --text-subtle: #82796d;
+    /* The same sheet, printed in negative */
+    --bg: #0c0c0c;
+    --panel: #131313;
+    --panel-alt: #1b1b1b;
+    --hover: #242424;
+    --border: #333333;
+    --border-strong: #6a6a6a;
+    --text: #f4f4f4;
+    --text-muted: #b4b4b4;
+    --text-subtle: #8e8e8e;
 
-    /* Brand Accent — Warm Brass / Backlit Oak */
-    --accent: #c8a97e;
-    --accent-hover: #d6ba91;
-    --accent-fg: #0f0e0d;
-    --accent-soft: rgba(200, 169, 126, 0.13);
-    --accent-text: #d6ba91;
+    --accent: #f4f4f4;
+    --accent-hover: #d6d6d6;
+    --accent-fg: #000000;
+    --accent-soft: #2a2a2a;
+    --accent-text: #ffffff;
 
-    /* Semantic Progress — Calm Emerald */
-    --emerald: #10b981;
-    --emerald-text: #34d399;
+    --pending: #7da2ff;
+    --emerald: #35b56a;
+    --emerald-text: #5fd08c;
     --amber: #d9a05b;
     --amber-text: #e2b87e;
     --danger: #e05a5a;
     --danger-text: #f08a8a;
-    --bar-empty: #2a2622;
+    --bar-empty: #333333;
     --rgb-ring: rgba(255, 255, 255, 0.16);
 }
 
@@ -80,19 +108,23 @@ html.dark {
         min-height: 100vh;
     }
 
+    h1, h2, h3 {
+        font-family: 'Adventor', 'Century Gothic', sans-serif;
+    }
+
     code, pre, .font-mono {
         font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 }
 
 .font-brand {
-    font-family: 'Montserrat', 'Inter', sans-serif;
+    font-family: 'Adventor', 'Century Gothic', sans-serif;
 }
 
 .drafting-grid {
     background-image:
-        linear-gradient(to right, rgba(200, 169, 126, 0.045) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(200, 169, 126, 0.045) 1px, transparent 1px);
+        linear-gradient(to right, rgba(0, 0, 0, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
     background-size: 32px 32px;
 }
 
@@ -141,6 +173,11 @@ html.dark {
 
 .bg-brand:hover {
     background-color: var(--accent-hover);
+}
+
+.text-zinc-950:is(.bg-emerald-500, [class*='!bg-emerald-500']),
+[class*='!bg-emerald-500'] {
+    color: var(--accent-fg) !important;
 }
 
 .bg-brand-soft {
@@ -274,6 +311,76 @@ html.dark {
 ::-webkit-scrollbar-thumb {
     background: var(--border);
     border-radius: 9999px;
+}
+
+/* The site views are laid out like one of the office's sheets: thin frame, drawing on the left, title block on the right. */
+.lamina {
+    font-family: 'Adventor', 'Century Gothic', sans-serif;
+}
+
+.lamina-row {
+    border-bottom: 1.5px dotted #8a8a8a;
+}
+
+.lamina-title {
+    display: grid;
+    grid-template-columns: 2.25rem 1fr auto;
+    align-items: end;
+    border-bottom: 2px solid var(--text);
+    padding-bottom: 3px;
+    margin-left: 1.1rem;
+}
+
+.lamina-title::before {
+    content: '';
+    width: 2.25rem;
+    height: 2.25rem;
+    margin: 0 0 -1.25rem -1.1rem;
+    border: 1.5px solid var(--text);
+    border-radius: 50%;
+    background: linear-gradient(var(--text), var(--text)) center / 100% 1.5px no-repeat var(--bg);
+}
+
+/* The north circle of the sheets, split in four: each quarter filled is 25 % done. */
+.quarters {
+    --done: 0%;
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    border: 1.5px solid var(--text);
+    border-radius: 50%;
+    background:
+        linear-gradient(var(--text), var(--text)) center / 100% 1.5px no-repeat,
+        linear-gradient(var(--text), var(--text)) center / 1.5px 100% no-repeat,
+        conic-gradient(var(--text) var(--done), var(--bg) 0);
+}
+
+.office-logo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55em;
+    background: #000;
+    color: #fff;
+    font-family: 'Adventor', 'Century Gothic', sans-serif;
+}
+
+.office-logo svg {
+    width: 68%;
+    max-width: 230px;
+}
+
+.office-logo strong {
+    font-weight: 400;
+    font-size: 1.7em;
+    letter-spacing: 0.24em;
+}
+
+.office-logo span {
+    color: #d0d0d0;
+    font-size: 0.8em;
+    letter-spacing: 0.1em;
 }
 
 [x-cloak] {

@@ -4,24 +4,75 @@
          status: '',
          failed: [],
          over: false,
-         async sendSheets(list) {
-             const files = Array.from(list).filter((file) => /\.pdf$/i.test(file.name) && !file.name.startsWith('~'));
+         folder: null,
+         folderState: 'none',
+         supported: false,
+         timer: null,
+         async init() {
+             this.supported = window.arqinterno.FolderSync.supported;
+             if (!this.supported) return;
+             this.folder = Alpine.raw(new window.arqinterno.FolderSync({{ $project->id }}));
+             this.folderState = await Alpine.raw(this.folder).restore();
+             this.timer = setInterval(() => this.syncFolder(), 20000);
+             this.syncFolder();
+         },
+         destroy() { clearInterval(this.timer); },
+         async connectFolder() {
+             try {
+                 await Alpine.raw(this.folder).choose();
+             } catch (error) {
+                 return;
+             }
+             this.folderState = 'granted';
+             this.syncFolder();
+         },
+         async reconnectFolder() {
+             if (await Alpine.raw(this.folder).reconnect()) {
+                 this.folderState = 'granted';
+                 this.syncFolder();
+             }
+         },
+         async forgetFolder() { await Alpine.raw(this.folder).forget(); this.folderState = 'none'; this.status = ''; },
+         async syncFolder() {
+             if (this.folderState !== 'granted' || this.uploading || document.hidden) return;
+             try {
+                 await this.send(await Alpine.raw(this.folder).scan());
+             } catch (error) {
+                 this.folderState = await Alpine.raw(this.folder).restore().catch(() => 'none');
+                 this.status = 'No pude leer la carpeta. Si la moviste, conéctala otra vez.';
+             }
+         },
+         sendSheets(list) {
+             const files = Array.from(list)
+                 .map((file) => ({ path: file.webkitRelativePath || file.name, modified: file.lastModified, file }))
+                 .filter(({ path, file }) => !file.name.startsWith('~') && /\.pdf$/i.test(path));
+             return this.send(files);
+         },
+         async send(files) {
              if (this.uploading || !files.length) return;
              this.uploading = true;
-             this.failed = [];
-             let done = 0;
-             for (const file of files) {
-                 this.status = `Subiendo ${done + this.failed.length + 1} de ${files.length}: ${file.name}`;
-                 const saved = await new Promise((resolve) => {
-                     setTimeout(() => resolve(false), 60000);
-                     $wire.upload('sheetFile', file, () => {
-                         $wire.storeSheet(file.webkitRelativePath || file.name).then((ok) => resolve(ok === true), () => resolve(false));
-                     }, () => resolve(false));
-                 });
-                 saved ? done++ : this.failed.push(file.name);
+             try {
+                 const changed = new Set(await $wire.changedFiles(files.map(({ path, modified }) => ({ path, modified }))));
+                 const pending = files.filter(({ path }) => changed.has(path));
+                 this.failed = [];
+                 let done = 0;
+                 for (const item of pending) {
+                     this.status = `Enviando ${done + this.failed.length + 1} de ${pending.length}: ${item.file.name}`;
+                     (await this.sendOne(item)) ? done++ : this.failed.push(item.file.name);
+                 }
+                 const time = new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+                 this.status = pending.length ? `${done} de ${pending.length} hojas nuevas recibidas a las ${time}.` : `Todo al día, revisado a las ${time}.`;
+             } finally {
+                 this.uploading = false;
              }
-             this.status = `${done} de ${files.length} hojas subidas como borrador.`;
-             this.uploading = false;
+         },
+         async sendOne({ path, modified, file }) {
+             return new Promise((resolve) => {
+                 setTimeout(() => resolve(false), 60000);
+                 $wire.upload('sheetFile', file, () => {
+                     $wire.storeSheet(path, modified).then((ok) => resolve(ok === true), () => resolve(false));
+                 }, () => resolve(false));
+             });
          }
      }">
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -29,7 +80,10 @@
             <a href="{{ route('projects.show', $project) }}" class="text-[12px] text-brand hover:underline">Volver al control de planos</a>
             <h1 class="truncate text-xl font-semibold tracking-tight">Obra: {{ $project->name }}</h1>
         </div>
-        <a href="{{ route('site.show', $project) }}" class="rounded-md px-4 py-2 text-[13px] font-medium bg-brand">Abrir vista de tablet</a>
+        <div class="flex gap-2 text-[13px]">
+            <a href="{{ route('site.report', $project) }}" target="_blank" class="rounded-md border px-4 py-2 app-border-strong app-hover">Reporte de hoy</a>
+            <a href="{{ route('site.show', $project) }}" class="rounded-md px-4 py-2 font-medium bg-brand">Abrir vista de tablet</a>
+        </div>
     </div>
 
     <section class="rounded-lg p-4 app-surface">
@@ -38,22 +92,38 @@
             <span class="text-[12.5px] {{ $pendingCount ? 'text-warn' : 'app-muted' }}">{{ $pendingCount ? "{$pendingCount} por aprobar" : 'Nada por aprobar' }}</span>
         </div>
 
-        <div @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent="over = false; sendSheets($event.dataTransfer.files)"
-             :class="over && 'bg-brand-soft'" class="mb-3 flex flex-wrap items-end gap-3 rounded-lg border border-dashed p-4 text-[13px] app-border-strong">
-            <label class="block">
-                <span class="mb-1 block text-[12px] app-muted">Nivel de estas hojas</span>
-                <input type="text" wire:model="level" maxlength="60" class="w-40 rounded-md border bg-transparent px-2.5 py-1.5 app-border-strong">
-            </label>
-            <label class="cursor-pointer rounded-md px-3 py-2 font-medium bg-brand">Elegir carpeta de hojas
-                <input type="file" webkitdirectory class="sr-only" @change="sendSheets($event.target.files); $event.target.value = ''" :disabled="uploading">
-            </label>
-            <label class="cursor-pointer rounded-md border px-3 py-2 app-border-strong">Elegir PDF
-                <input type="file" accept="application/pdf" multiple class="sr-only" @change="sendSheets($event.target.files); $event.target.value = ''" :disabled="uploading">
-            </label>
-            <p class="basis-full app-muted">También puedes arrastrar aquí los PDF de la carpeta <span class="font-mono">_HOJAS</span>. Si eliges la carpeta y se llama <span class="font-mono">CASA N2_HOJAS</span>, el nivel se toma de ahí.</p>
+        <div class="mb-3 flex flex-wrap items-center gap-3 text-[13px]" wire:ignore>
+            <template x-if="supported && folderState === 'none'">
+                <button type="button" @click="connectFolder()" class="rounded-md px-3 py-2 font-medium bg-brand">Conectar la carpeta de la casa</button>
+            </template>
+            <template x-if="folderState === 'prompt' || folderState === 'denied'">
+                <button type="button" @click="reconnectFolder()" class="rounded-md px-3 py-2 font-medium bg-brand">Volver a conectar la carpeta</button>
+            </template>
+            <template x-if="folderState === 'granted'">
+                <span class="flex items-center gap-3"><span class="font-medium text-ok">Carpeta conectada</span><button type="button" @click="forgetFolder()" class="underline app-muted">Desconectar</button></span>
+            </template>
+            <span class="app-muted" x-text="supported ? 'Mientras esta página esté abierta, cada vez que publiques en ARQINTERNO las hojas llegan solas.' : 'Para conectar la carpeta abre esta página en Chrome o Edge, en la computadora.'"></span>
         </div>
+
+        <details class="mb-3 text-[13px]">
+            <summary class="cursor-pointer app-muted">Subir archivos a mano</summary>
+            <div @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent="over = false; sendSheets($event.dataTransfer.files)"
+                 :class="over && 'bg-brand-soft'" class="mt-2 flex flex-wrap items-end gap-3 rounded-lg border border-dashed p-4 app-border-strong">
+                <label class="block">
+                    <span class="mb-1 block text-[12px] app-muted">Nivel, si el nombre no lo dice</span>
+                    <input type="text" wire:model="level" maxlength="60" class="w-40 rounded-md border bg-transparent px-2.5 py-1.5 app-border-strong">
+                </label>
+                <label class="cursor-pointer rounded-md border px-3 py-2 app-border-strong">Elegir carpeta
+                    <input type="file" webkitdirectory class="sr-only" @change="sendSheets($event.target.files); $event.target.value = ''" :disabled="uploading">
+                </label>
+                <label class="cursor-pointer rounded-md border px-3 py-2 app-border-strong">Elegir PDF
+                    <input type="file" accept="application/pdf" multiple class="sr-only" @change="sendSheets($event.target.files); $event.target.value = ''" :disabled="uploading">
+                </label>
+                <p class="basis-full app-muted">También puedes arrastrarlos aquí.</p>
+            </div>
+        </details>
         <p x-show="status" x-text="status" role="status" class="mb-2 text-[13px] font-medium"></p>
-        <p x-show="failed.length" x-cloak class="mb-2 text-[13px] text-crit">No se subieron: <span x-text="failed.join(', ')"></span>. Cada PDF puede pesar hasta 10 MB.</p>
+        <p x-show="failed.length" x-cloak class="mb-2 text-[13px] text-crit">No se recibieron: <span x-text="failed.join(', ')"></span>. Cada PDF puede pesar hasta 10 MB.</p>
 
         <div class="divide-y app-border">
             @forelse($sheetGroups as $key => $revisions)
@@ -77,7 +147,7 @@
                     @endif
                 </div>
             @empty
-                <p class="py-3 text-[13px] app-muted">Todavía no hay hojas. Sube la carpeta que crea ARQINTERNO al publicar.</p>
+                <p class="py-3 text-[13px] app-muted">Todavía no hay hojas. Llegan cuando publicas en ARQINTERNO con la carpeta conectada.</p>
             @endforelse
         </div>
     </section>
@@ -122,5 +192,20 @@
     <section class="rounded-lg p-4 app-surface">
         <h2 class="mb-3 text-[15px] font-semibold">Fotos de obra</h2>
         @include('livewire.partials.site-photos', ['photos' => $photos])
+    </section>
+
+    <section class="rounded-lg p-4 text-[13px] app-surface">
+        <h2 class="mb-1 text-[15px] font-semibold">Página para el cliente</h2>
+        <p class="mb-3 app-muted">Muestra solo el avance y las fotos de las partidas. No muestra planos, puntos marcados ni motivos de atraso.</p>
+        @if($project->client_token)
+            <div class="flex flex-wrap items-center gap-2">
+                <input type="text" readonly value="{{ route('client.show', $project->client_token) }}" aria-label="Enlace para el cliente" @focus="$event.target.select()" class="min-w-0 flex-1 basis-72 rounded-md border bg-transparent px-2.5 py-1.5 app-border-strong">
+                <a href="{{ route('client.show', $project->client_token) }}" target="_blank" class="rounded-md border px-3 py-1.5 app-border-strong app-hover">Ver</a>
+                <button wire:click="removeClientLink" wire:confirm="El cliente ya no podrá abrir este enlace. ¿Continuar?" class="rounded-md px-3 py-1.5 text-crit app-hover">Desactivar</button>
+            </div>
+            <p class="mt-2 app-muted">Cualquiera que tenga este enlace puede ver la página.</p>
+        @else
+            <button wire:click="createClientLink" class="rounded-md px-3 py-2 font-medium bg-brand">Crear enlace para el cliente</button>
+        @endif
     </section>
 </div>

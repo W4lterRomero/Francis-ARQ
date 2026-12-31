@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ActivityLog;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
@@ -20,6 +21,7 @@ class ActivityLogger
         ?int $revertedLogId = null,
         ?int $subjectId = null,
         ?int $userId = null,
+        ?CarbonInterface $occurredAt = null,
     ): ActivityLog {
         $subjectType = $subject instanceof Model ? $subject::class : $subject;
         $resolvedSubjectId = $subject instanceof Model ? $subject->getKey() : $subjectId;
@@ -37,7 +39,7 @@ class ActivityLogger
             'is_reversible' => $isReversible,
             'reverted_log_id' => $revertedLogId,
             'ip_address' => app()->runningInConsole() ? null : request()?->ip(),
-            'created_at' => now(),
+            'created_at' => $occurredAt ?? now(),
         ]);
     }
 }

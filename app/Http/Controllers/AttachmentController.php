@@ -15,6 +15,14 @@ class AttachmentController extends Controller
     {
         $this->authorize('view', $attachment);
 
+        return $this->stream($attachment);
+    }
+
+    /**
+     * Callers must have checked access first.
+     */
+    public function stream(Attachment $attachment): Response
+    {
         $disk = Storage::disk($attachment->disk);
         abort_unless($disk->exists($attachment->path), 404);
 

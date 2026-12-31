@@ -1,6 +1,10 @@
 import Sortable from 'sortablejs';
+import { FolderSync } from './folder-sync.js';
+import { sitePanel } from './site-panel.js';
 
 window.Sortable = Sortable;
+window.arqinterno = { FolderSync };
+document.addEventListener('alpine:init', () => window.Alpine.data('sitePanel', sitePanel));
 
 /**
  * Compress image files to WebP in browser via Canvas to save Railway Bucket quota.
@@ -54,9 +58,9 @@ window.compressImageToWebP = async function (file, maxDimension = 1920, quality 
 /**
  * The PDF viewer is heavy, so it only loads when a sheet is opened.
  */
-window.createPlanViewer = async function (scroller) {
+window.createPlanViewer = async function (scroller, handlers) {
     const { PlanViewer } = await import('./plan-viewer.js');
-    return new PlanViewer(scroller);
+    return new PlanViewer(scroller, handlers);
 };
 
 window.copyRgbCode = async function (rgbCode) {
@@ -84,7 +88,7 @@ window.initTheme = function (preferred = 'light') {
     return saved;
 };
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+if ('serviceWorker' in navigator && window.isSecureContext) {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js').catch(() => {});
     });

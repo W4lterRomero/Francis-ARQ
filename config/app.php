@@ -68,6 +68,11 @@ return [
     'timezone' => 'UTC',
 
     /*
+    | Local time of the construction sites. It decides which day a photo or report belongs to.
+    */
+    'site_timezone' => env('SITE_TIMEZONE', 'America/El_Salvador'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

@@ -3,12 +3,14 @@
 namespace App\Livewire;
 
 use App\Models\Attachment;
+use App\Models\PlanSheet;
 use App\Models\Project;
 use App\Models\SiteItem;
 use App\Services\ActivityLogger;
 use App\Services\PlanSheetActions;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -33,9 +35,26 @@ class SiteOfficePage extends Component
     }
 
     /**
+     * Which files of the connected folder changed since they were last sent.
+     *
+     * @param  list<array{path: string, modified: int}>  $files
+     * @return list<string>
+     */
+    public function changedFiles(array $files, PlanSheetActions $actions): array
+    {
+        $this->authorize('view', $this->project);
+        $known = PlanSheet::withTrashed()->where('project_id', $this->project->id)->whereNotNull('source_modified')->get(['source_path', 'source_modified'])
+            ->mapWithKeys(fn ($file) => ["{$file->source_path}|{$file->source_modified}" => true]);
+
+        return collect($files)
+            ->filter(fn ($file) => ! $known->has($actions->sourcePath((string) $file['path']).'|'.(int) $file['modified']))
+            ->pluck('path')->values()->all();
+    }
+
+    /**
      * Called once per file: the server accepts 12 MB per request, so a folder cannot go in a single one.
      */
-    public function storeSheet(string $path, PlanSheetActions $actions): bool
+    public function storeSheet(string $path, int $modified, PlanSheetActions $actions): bool
     {
         $this->authorize('update', $this->project);
         $this->validate([
@@ -43,7 +62,7 @@ class SiteOfficePage extends Component
             'level' => ['required', 'string', 'max:60'],
         ]);
 
-        $actions->store($this->project, Auth::user(), $this->sheetFile, $path, $this->level);
+        $actions->store($this->project, Auth::user(), $this->sheetFile, $path, $this->level, $modified);
         $this->sheetFile = null;
 
         return true;
@@ -68,6 +87,21 @@ class SiteOfficePage extends Component
         $this->authorize('update', $this->project);
         $deleted = $actions->deleteDraft($this->project->planSheets()->findOrFail($sheetId));
         $this->dispatch('toast', message: $deleted ? 'Borrador eliminado' : 'Retira la hoja de obra antes de eliminarla', type: $deleted ? 'info' : 'error');
+    }
+
+    public function createClientLink(ActivityLogger $logger): void
+    {
+        $this->authorize('update', $this->project);
+        $this->project->forceFill(['client_token' => Str::random(48)])->save();
+        $logger->log('client_link_created', $this->project, $this->project->name, projectId: $this->project->id);
+    }
+
+    public function removeClientLink(ActivityLogger $logger): void
+    {
+        $this->authorize('update', $this->project);
+        $this->project->forceFill(['client_token' => null])->save();
+        $logger->log('client_link_removed', $this->project, $this->project->name, projectId: $this->project->id);
+        $this->dispatch('toast', message: 'El enlace anterior ya no abre', type: 'info');
     }
 
     public function loadSuggestedItems(ActivityLogger $logger): void

@@ -35,6 +35,9 @@ class Project extends Model
         'sort_order',
     ];
 
+    /** Whoever has it can open the client page, so it stays out of exports. */
+    protected $hidden = ['client_token'];
+
     protected function casts(): array
     {
         return [
@@ -62,6 +65,11 @@ class Project extends Model
     public function planSheets(): HasMany
     {
         return $this->hasMany(PlanSheet::class)->orderBy('level')->orderBy('code')->orderBy('name')->orderByDesc('revision');
+    }
+
+    public function sitePins(): HasMany
+    {
+        return $this->hasMany(SitePin::class)->latest();
     }
 
     public function siteItems(): HasMany

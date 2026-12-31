@@ -99,6 +99,11 @@ class ActivityLog extends Model
             'sheet_approved' => 'Hoja aprobada',
             'sheet_withdrawn' => 'Hoja retirada de obra',
             'sheet_deleted' => 'Hoja eliminada',
+            'pin_added' => 'Punto marcado',
+            'pin_closed' => 'Punto resuelto',
+            'pin_reopened' => 'Punto abierto de nuevo',
+            'client_link_created' => 'Enlace de cliente creado',
+            'client_link_removed' => 'Enlace de cliente desactivado',
             default => ucfirst(str_replace('_', ' ', $this->action)),
         };
     }

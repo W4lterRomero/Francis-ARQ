@@ -5,9 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PlanSheet extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'project_id',
         'sheet_key',
@@ -19,6 +22,8 @@ class PlanSheet extends Model
         'path',
         'original_name',
         'size_bytes',
+        'source_path',
+        'source_modified',
         'uploaded_by',
         'approved_by',
         'approved_at',
@@ -29,6 +34,7 @@ class PlanSheet extends Model
         return [
             'revision' => 'integer',
             'size_bytes' => 'integer',
+            'source_modified' => 'integer',
             'approved_at' => 'datetime',
         ];
     }

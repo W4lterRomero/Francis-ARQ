@@ -11,13 +11,20 @@ const BASE_PIXELS = 4_000_000;
  * visible area is redrawn sharp, so large 24x36 sheets stay readable without huge canvases.
  */
 export class PlanViewer {
-    constructor(scroller) {
+    /**
+     * @param onTap receives the tapped position as fractions of the page.
+     * @param onPin receives the id of the tapped pin.
+     */
+    constructor(scroller, { onTap = () => {}, onPin = () => {} } = {}) {
         this.scroller = scroller;
+        this.onPin = onPin;
         this.sizer = document.createElement('div');
         this.sizer.style.cssText = 'position:relative;margin:0 auto;background:#fff';
         this.base = document.createElement('canvas');
         this.base.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
-        this.sizer.append(this.base);
+        this.pinLayer = document.createElement('div');
+        this.pinLayer.style.cssText = 'position:absolute;inset:0;z-index:1;pointer-events:none';
+        this.sizer.append(this.base, this.pinLayer);
         scroller.replaceChildren(this.sizer);
         this.detail = null;
         this.pinch = null;
@@ -33,11 +40,17 @@ export class PlanViewer {
             event.preventDefault();
             this.zoomBy(event.deltaY < 0 ? 1.15 : 1 / 1.15, event.clientX, event.clientY);
         }, { ...options, passive: false });
+        this.sizer.addEventListener('click', (event) => {
+            const sheet = this.sizer.getBoundingClientRect();
+            onTap((event.clientX - sheet.left) / sheet.width, (event.clientY - sheet.top) / sheet.height);
+        }, options);
         window.addEventListener('resize', () => this.fit(), options);
     }
 
     async open(url) {
-        this.loading = pdfjs.getDocument({ url });
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`Sheet ${response.status}`);
+        this.loading = pdfjs.getDocument({ data: await response.arrayBuffer() });
         this.document = await this.loading.promise;
         await this.showPage(1);
         return this.document.numPages;
@@ -52,6 +65,25 @@ export class PlanViewer {
         this.base.width = Math.floor(viewport.width);
         this.base.height = Math.floor(viewport.height);
         await this.page.render({ canvas: this.base, viewport }).promise;
+    }
+
+    setPins(pins) {
+        this.pinLayer.replaceChildren(...pins.map((pin) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.pin = pin.uuid ?? 'nuevo';
+            button.setAttribute('aria-label', pin.body || 'Punto nuevo');
+            const color = pin.closed ? 'var(--emerald-text)' : 'var(--danger)';
+            button.style.cssText = `position:absolute;left:${pin.x * 100}%;top:${pin.y * 100}%;width:48px;height:48px;margin:-24px 0 0 -24px;pointer-events:auto;display:grid;place-items:center`;
+            const dot = document.createElement('span');
+            dot.style.cssText = `width:26px;height:26px;border-radius:50%;background:${color};border:3px solid #fff;box-shadow:0 0 0 2px ${color}`;
+            button.append(dot);
+            button.addEventListener('click', (event) => {
+                event.stopPropagation();
+                if (pin.uuid) this.onPin(pin.uuid);
+            });
+            return button;
+        }));
     }
 
     fit() {

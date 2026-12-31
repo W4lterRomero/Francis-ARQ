@@ -228,7 +228,7 @@
                     'ajustes' => 'Ajustes',
                 ] as $tk => $tl)
                     <button wire:click="$set('tab', '{{ $tk }}')"
-                            class="whitespace-nowrap rounded px-2.5 py-1 transition duration-150 {{ $tab === $tk ? 'bg-emerald-500/15 text-ok font-medium' : 'app-muted app-hover' }}">
+                            class="whitespace-nowrap rounded px-2.5 py-1 transition duration-150 {{ $tab === $tk ? 'bg-brand-soft font-medium' : 'app-muted app-hover' }}">
                         {{ $tl }}
                     </button>
                 @endforeach
@@ -365,7 +365,7 @@
                     @foreach($phases as $phase)
                         @php $isAct = $activePhase && $activePhase->id === $phase->id; @endphp
                         <button wire:click="selectPhase({{ $phase->id }})"
-                                class="shrink-0 rounded-full border px-2.5 py-1 font-mono text-[10.5px] tabular-nums {{ $isAct ? 'border-emerald-500 bg-emerald-500/15 text-ok font-semibold' : 'app-surface app-border app-muted' }}">
+                                class="shrink-0 rounded-full border px-2.5 py-1 font-mono text-[10.5px] tabular-nums {{ $isAct ? 'border-emerald-500 bg-brand-soft font-semibold' : 'app-surface app-border app-muted' }}">
                             {{ $phase->code }} {{ $phase->completed_tasks_count }}/{{ $phase->tasks_count }}
                         </button>
                     @endforeach
@@ -467,7 +467,7 @@
                             <div class="flex rounded-md border p-0.5 text-[11.5px] app-border">
                                 @foreach(['todas' => 'Todas', 'pendientes' => 'Pendientes', 'completadas' => 'Hechas'] as $fk => $fl)
                                     <button wire:click="$set('taskFilter', '{{ $fk }}')"
-                                            class="rounded px-2 py-0.5 transition {{ $taskFilter === $fk ? 'bg-emerald-500/15 text-ok font-medium' : 'app-muted' }}">
+                                            class="rounded px-2 py-0.5 transition {{ $taskFilter === $fk ? 'bg-brand-soft font-medium' : 'app-muted' }}">
                                         {{ $fl }}
                                     </button>
                                 @endforeach
@@ -792,7 +792,7 @@
                         'logs' => 'Logs',
                     ] as $dtk => $dtl)
                         <button wire:click="$set('drawerTab', '{{ $dtk }}')"
-                                class="rounded px-2 py-1 transition {{ $drawerTab === $dtk ? 'bg-emerald-500/15 text-ok font-medium' : 'app-muted app-hover' }}">
+                                class="rounded px-2 py-1 transition {{ $drawerTab === $dtk ? 'bg-brand-soft font-medium' : 'app-muted app-hover' }}">
                             {{ $dtl }}
                         </button>
                     @endforeach

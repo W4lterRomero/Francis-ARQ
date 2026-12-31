@@ -32,7 +32,7 @@
                             <button type="button"
                                     wire:click="selectProject({{ $ap->id }})"
                                     @click="projectMenu = false"
-                                    class="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-[12.5px] transition app-hover {{ $selectedProject->id === $ap->id ? 'bg-emerald-500/10 text-ok font-medium' : '' }}">
+                                    class="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-[12.5px] transition app-hover {{ $selectedProject->id === $ap->id ? 'bg-brand-soft font-medium' : '' }}">
                                 <span class="truncate">{{ $ap->name }}</span>
                                 <span class="font-mono text-[11px] tabular-nums shrink-0 {{ $apPct > 0 ? 'text-ok' : 'app-subtle' }}">{{ $apPct }}%</span>
                             </button>
@@ -226,7 +226,7 @@
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     <span class="truncate font-medium">{{ $log->subject_label }}</span>
                                     @if($stateHint)
-                                        <span class="rounded px-1.5 font-mono text-[10px] {{ $stateHint === 'Completada' ? 'bg-emerald-500/15 text-ok' : 'bg-zinc-500/15 app-muted' }}">{{ $stateHint }}</span>
+                                        <span class="rounded px-1.5 font-mono text-[10px] {{ $stateHint === 'Completada' ? 'bg-brand-soft' : 'bg-zinc-500/15 app-muted' }}">{{ $stateHint }}</span>
                                     @else
                                         <span class="text-[11px] app-subtle">· {{ $log->actionLabel() }}</span>
                                     @endif
@@ -295,7 +295,7 @@
                         <div class="flex flex-nowrap items-center gap-0.5 overflow-x-auto text-[12px]">
                             @foreach(['todos' => 'Todos', 'en_progreso' => 'En progreso', 'en_revision' => 'En revisión', 'completado' => 'Completados', 'archivado' => 'Archivados'] as $key => $label)
                                 <button wire:click="$set('statusFilter', '{{ $key }}')"
-                                        class="whitespace-nowrap rounded px-2.5 py-1 transition {{ $statusFilter === $key ? 'bg-emerald-500/15 text-ok font-medium' : 'app-muted app-hover' }}">
+                                        class="whitespace-nowrap rounded px-2.5 py-1 transition {{ $statusFilter === $key ? 'bg-brand-soft font-medium' : 'app-muted app-hover' }}">
                                     {{ $label }}
                                 </button>
                             @endforeach

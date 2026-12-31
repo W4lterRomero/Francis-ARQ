@@ -6,6 +6,7 @@ use App\Models\Attachment;
 use App\Models\ProjectPhase;
 use App\Models\ProjectTask;
 use App\Models\SiteItem;
+use App\Models\SitePin;
 use App\Models\User;
 
 class AttachmentPolicy
@@ -22,7 +23,7 @@ class AttachmentPolicy
 
             return $project && (int) $project->user_id === (int) $user->id;
         }
-        if ($attachable instanceof ProjectPhase || $attachable instanceof SiteItem) {
+        if ($attachable instanceof ProjectPhase || $attachable instanceof SiteItem || $attachable instanceof SitePin) {
             $project = $attachable->project()->withTrashed()->first();
 
             return $project && (int) $project->user_id === (int) $user->id;

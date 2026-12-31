@@ -4,13 +4,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#f6f3ee">
+    <meta name="theme-color" content="#ffffff">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
     <title>{{ $title ?? 'FRANCIS — Estudio de Arquitectura · Avances 2026' }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <script>
         (function () {
             const pref = @json(auth()->user()?->getPreference('theme', 'light') ?? 'light');
@@ -105,13 +105,10 @@
            ]"
            class="no-print fixed inset-y-0 left-0 z-50 flex w-[240px] shrink-0 flex-col border-r transition-all duration-150 ease-out app-surface lg:sticky lg:top-0 lg:h-screen">
         <!-- Brand: Inspired by @francis.earq watermark -->
-        <div class="flex h-14 items-center justify-between border-b px-3 app-border">
+        <div class="flex h-14 items-center justify-between border-b pr-3 app-border" :class="sidebarCollapsed && 'pl-3'">
             <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-2.5 overflow-hidden" title="FRANCIS — Estudio de Arquitectura">
-                <img src="/icons/icon.svg" alt="F" class="h-7 w-7 shrink-0 rounded-md">
-                <div x-show="!sidebarCollapsed" class="min-w-0">
-                    <div class="font-brand text-[14px] font-normal leading-none tracking-[0.26em] uppercase">FRANCIS</div>
-                    <div class="mt-1 whitespace-nowrap font-brand text-[7px] font-medium uppercase tracking-[0.14em] app-subtle">Estudio de Arquitectura</div>
-                </div>
+                <x-office-logo x-show="!sidebarCollapsed" class="h-14 w-[196px] text-[11px]" />
+                <img x-show="sidebarCollapsed" x-cloak src="/icons/icon.svg" alt="F" class="h-7 w-7 shrink-0">
             </a>
             <button @click="toggleSidebar()" title="Colapsar sidebar" class="hidden rounded p-1 app-subtle app-hover lg:block">
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
@@ -125,7 +122,7 @@
             <!-- Principal -->
             <div class="space-y-0.5">
                 <a href="{{ route('dashboard') }}" title="Inicio"
-                   class="flex items-center gap-2.5 rounded-md px-2 py-1.5 transition duration-150 {{ request()->routeIs('dashboard') ? 'bg-emerald-500/10 text-ok font-medium' : 'app-muted app-hover' }}">
+                   class="flex items-center gap-2.5 rounded-md px-2 py-1.5 transition duration-150 {{ request()->routeIs('dashboard') ? 'bg-brand-soft font-medium' : 'app-muted app-hover' }}">
                     <svg class="h-[18px] w-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg>
                     <span x-show="!sidebarCollapsed" class="truncate">Inicio</span>
                 </a>
@@ -145,7 +142,7 @@
                                 $isCurrent = request()->routeIs('projects.show') && optional(request()->route('project'))->id === $np->id;
                             @endphp
                             <a href="{{ route('projects.show', $np) }}" title="{{ $np->name }}"
-                               class="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-[12px] transition duration-150 {{ $isCurrent ? 'bg-emerald-500/10 text-ok font-medium' : 'app-muted app-hover' }}">
+                               class="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-[12px] transition duration-150 {{ $isCurrent ? 'bg-brand-soft font-medium' : 'app-muted app-hover' }}">
                                 <span class="truncate">{{ $np->name }}</span>
                                 <span class="font-mono text-[10.5px] tabular-nums shrink-0 {{ $pct === 100 ? 'text-ok' : ($pct > 0 ? 'text-warn' : 'app-subtle') }}">{{ $pct }}%</span>
                             </a>
@@ -160,25 +157,25 @@
             <!-- Utilidades -->
             <div class="space-y-0.5">
                 <a href="{{ route('cad-standards.index') }}" title="Estándares CAD"
-                   class="flex items-center gap-2.5 rounded-md px-2 py-1.5 transition duration-150 {{ request()->routeIs('cad-standards.*') ? 'bg-emerald-500/10 text-ok font-medium' : 'app-muted app-hover' }}">
+                   class="flex items-center gap-2.5 rounded-md px-2 py-1.5 transition duration-150 {{ request()->routeIs('cad-standards.*') ? 'bg-brand-soft font-medium' : 'app-muted app-hover' }}">
                     <svg class="h-[18px] w-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
                     <span x-show="!sidebarCollapsed" class="truncate">Estándares CAD</span>
                 </a>
 
                 <a href="{{ route('logs.index') }}" title="Logs"
-                   class="flex items-center gap-2.5 rounded-md px-2 py-1.5 transition duration-150 {{ request()->routeIs('logs.*') ? 'bg-emerald-500/10 text-ok font-medium' : 'app-muted app-hover' }}">
+                   class="flex items-center gap-2.5 rounded-md px-2 py-1.5 transition duration-150 {{ request()->routeIs('logs.*') ? 'bg-brand-soft font-medium' : 'app-muted app-hover' }}">
                     <svg class="h-[18px] w-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v5h5M12 7v5l4 2"/></svg>
                     <span x-show="!sidebarCollapsed" class="truncate">Logs</span>
                 </a>
 
                 <a href="{{ route('trash.index') }}" title="Papelera"
-                   class="flex items-center gap-2.5 rounded-md px-2 py-1.5 transition duration-150 {{ request()->routeIs('trash.*') ? 'bg-emerald-500/10 text-ok font-medium' : 'app-muted app-hover' }}">
+                   class="flex items-center gap-2.5 rounded-md px-2 py-1.5 transition duration-150 {{ request()->routeIs('trash.*') ? 'bg-brand-soft font-medium' : 'app-muted app-hover' }}">
                     <svg class="h-[18px] w-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v6M14 11v6"/></svg>
                     <span x-show="!sidebarCollapsed" class="truncate">Papelera</span>
                 </a>
 
                 <a href="{{ route('finances.index') }}" title="Finanzas (Coming soon)"
-                   class="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 transition duration-150 {{ request()->routeIs('finances.*') ? 'bg-emerald-500/10 text-ok font-medium' : 'app-muted app-hover' }}">
+                   class="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 transition duration-150 {{ request()->routeIs('finances.*') ? 'bg-brand-soft font-medium' : 'app-muted app-hover' }}">
                     <span class="flex items-center gap-2.5 truncate">
                         <svg class="h-[18px] w-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg>
                         <span x-show="!sidebarCollapsed" class="truncate">Finanzas</span>
